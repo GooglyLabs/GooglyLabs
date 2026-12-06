@@ -1,0 +1,6 @@
+{
+  "name": "GooglyLabs",
+  "description": "GooglyLabs — Building Beyond Digital. Modern website development, e-commerce platforms, landing pages, and UI/UX design solutions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
