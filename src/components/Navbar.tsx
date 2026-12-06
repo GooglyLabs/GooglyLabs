@@ -65,7 +65,9 @@ export function Navbar({ onNavigate }: NavbarProps) {
               className="h-full w-full origin-[50%_40%] scale-[3.1] object-cover"
             />
           </span>
-          <span>{siteSettings.brandName}</span>
+          <span className="text-2xl leading-none font-bold tracking-tight sm:text-[1.65rem]">
+            {siteSettings.brandName}
+          </span>
         </a>
 
         {/* Zone 2: Clean Text Navigation Links */}
