@@ -39,7 +39,7 @@ export const siteSettings: SiteSettings = {
   tagline: 'Building Beyond Digital.',
   copyrightYear: 2026,
   contact: {
-    email: '',
+    email: 'Googlylabs.business@gmail.com',
     phone: '',
     whatsappNumber: '918380097740',
     whatsappDefaultMessage: 'Hi GooglyLabs, I would like to discuss a website project.',
@@ -63,9 +63,8 @@ export function buildWhatsAppUrl(customMessage?: string): string | null {
 export function buildMailtoUrl(subject?: string, body?: string): string | null {
   const email = siteSettings.contact.email.trim();
   if (!email) return null;
-  const params = new URLSearchParams();
-  if (subject) params.set('subject', subject);
-  if (body) params.set('body', body);
-  const query = params.toString();
-  return query ? `mailto:${email}?${query}` : `mailto:${email}`;
+  const queryParts: string[] = [];
+  if (subject) queryParts.push(`subject=${encodeURIComponent(subject)}`);
+  if (body) queryParts.push(`body=${encodeURIComponent(body)}`);
+  return queryParts.length > 0 ? `mailto:${email}?${queryParts.join('&')}` : `mailto:${email}`;
 }

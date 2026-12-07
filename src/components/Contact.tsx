@@ -252,9 +252,11 @@ export function Contact({ prefill }: ContactProps) {
   const directWhatsAppUrl =
     buildWhatsAppUrl() ||
     'https://wa.me/918380097740?text=Hi%20GooglyLabs%2C%20I%20would%20like%20to%20discuss%20a%20website%20project.';
-  const mailtoUrl = buildMailtoUrl(`Project Inquiry: ${values.requiredService}`);
+  const mailtoUrl =
+    buildMailtoUrl('Project Inquiry - GooglyLabs') ||
+    'mailto:Googlylabs.business@gmail.com?subject=Project%20Inquiry%20-%20GooglyLabs';
   const configuredPhone = siteSettings.contact.phone.trim();
-  const configuredEmail = siteSettings.contact.email.trim();
+  const configuredEmail = siteSettings.contact.email.trim() || 'Googlylabs.business@gmail.com';
 
   return (
     <section
@@ -313,34 +315,19 @@ export function Contact({ prefill }: ContactProps) {
               </a>
 
               {/* Email Contact Option */}
-              {mailtoUrl ? (
-                <a
-                  href={mailtoUrl}
-                  className="flex min-h-[48px] w-full items-center justify-between rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white transition-colors hover:border-[#39E600] hover:text-[#39E600]"
-                >
-                  <span className="flex items-center gap-3 truncate">
-                    <Mail className="h-5 w-5 shrink-0 text-[#39E600]" aria-hidden="true" />
-                    <span className="truncate">{configuredEmail}</span>
+              <a
+                href={mailtoUrl}
+                className="flex min-h-[48px] w-full items-center justify-between rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white transition-colors hover:border-[#39E600] hover:text-[#39E600]"
+              >
+                <span className="flex items-center gap-3 truncate">
+                  <Mail className="h-5 w-5 shrink-0 text-[#39E600]" aria-hidden="true" />
+                  <span className="flex flex-col text-left">
+                    <span className="font-semibold">Send an Email</span>
+                    <span className="truncate text-xs text-slate-400">{configuredEmail}</span>
                   </span>
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setChannelNotice(
-                      'Please use the inquiry form alongside or click WhatsApp Contact for an immediate response.',
-                    )
-                  }
-                  className="flex min-h-[48px] w-full items-center justify-between rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white transition-colors hover:border-[#39E600] hover:text-[#39E600]"
-                >
-                  <span className="flex items-center gap-3">
-                    <Mail className="h-5 w-5 shrink-0 text-[#39E600]" aria-hidden="true" />
-                    <span>Send an Email</span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </button>
-              )}
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </a>
 
               {/* Optional Phone Option if configured */}
               {configuredPhone && (

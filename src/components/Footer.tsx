@@ -1,5 +1,5 @@
-import { ArrowUpRight } from 'lucide-react';
-import { siteSettings } from '../config/siteSettings';
+import { ArrowUpRight, Mail } from 'lucide-react';
+import { buildMailtoUrl, siteSettings } from '../config/siteSettings';
 
 interface FooterProps {
   onSelectService?: (serviceName: string) => void;
@@ -109,43 +109,53 @@ export function Footer({ onSelectService }: FooterProps) {
             </ul>
           </div>
 
-          {/* Configurable Social Media Links */}
+          {/* Connect & Email */}
           <div className="lg:col-span-2">
             <h3 className="text-xs font-semibold tracking-[0.12em] text-slate-400">CONNECT</h3>
-            {activeSocials.length > 0 ? (
-              <ul className="mt-4 space-y-2.5">
-                {activeSocials.map((social) => (
-                  <li key={social.id}>
-                    <a
-                      href={social.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm text-slate-300 transition-colors hover:text-[#39E600]"
-                    >
-                      <span>{social.label}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="mt-4 space-y-2.5">
-                <p className="text-xs leading-relaxed text-slate-400">
-                  Ready to start a new digital project?
-                </p>
-                <a
-                  href="#contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleAnchor('#contact');
-                  }}
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-[#39E600] transition-colors hover:text-[#4df218]"
-                >
-                  <span>Start an Inquiry</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              </div>
-            )}
+            <div className="mt-4 space-y-3">
+              <a
+                href={
+                  buildMailtoUrl('Project Inquiry - GooglyLabs') ||
+                  'mailto:Googlylabs.business@gmail.com?subject=Project%20Inquiry%20-%20GooglyLabs'
+                }
+                className="inline-flex items-center gap-1.5 text-sm text-slate-300 transition-colors hover:text-[#39E600] break-all"
+              >
+                <Mail className="h-3.5 w-3.5 shrink-0 text-[#39E600]" aria-hidden="true" />
+                <span>{siteSettings.contact.email || 'Googlylabs.business@gmail.com'}</span>
+              </a>
+
+              {activeSocials.length > 0 ? (
+                <ul className="space-y-2.5 pt-1">
+                  {activeSocials.map((social) => (
+                    <li key={social.id}>
+                      <a
+                        href={social.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-sm text-slate-300 transition-colors hover:text-[#39E600]"
+                      >
+                        <span>{social.label}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="pt-1">
+                  <a
+                    href="#contact"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleAnchor('#contact');
+                    }}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#39E600] transition-colors hover:text-[#4df218]"
+                  >
+                    <span>Start an Inquiry</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
