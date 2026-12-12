@@ -1,9 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  Info,
   Loader2,
   Mail,
   MessageCircle,
@@ -17,10 +16,12 @@ import {
 } from '../config/siteSettings';
 import {
   BUDGET_OPTIONS,
+  DEMO_PROJECTS,
   REFERENCE_PROJECT_OPTIONS,
   SERVICES,
 } from '../data/content';
 import { supabase } from '../lib/supabase';
+import type { LocaleDictionary } from '../locales/types';
 
 export interface InquiryPrefill {
   service?: string;
@@ -30,7 +31,9 @@ export interface InquiryPrefill {
 }
 
 interface ContactProps {
-  preselectedService?: string;
+  copy: LocaleDictionary['contact'];
+  servicesCopy: LocaleDictionary['services'];
+  portfolioCopy: LocaleDictionary['portfolio'];
   prefill?: InquiryPrefill;
 }
 
@@ -47,49 +50,51 @@ interface FormValues {
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
 
-const SERVICE_OPTIONS = [
+const CANONICAL_SERVICE_OPTIONS = [
   ...SERVICES.map((s) => s.title),
   'Custom Digital Solution',
 ];
+
+const PROJECT_ID_TO_CANONICAL_TITLE = new Map(DEMO_PROJECTS.map((p) => [p.id, p.title]));
 
 const INITIAL_VALUES: FormValues = {
   fullName: '',
   email: '',
   phone: '',
   businessName: '',
-  requiredService: SERVICE_OPTIONS[0],
+  requiredService: CANONICAL_SERVICE_OPTIONS[0],
   referenceProject: REFERENCE_PROJECT_OPTIONS[0],
   estimatedBudget: BUDGET_OPTIONS[1],
   projectDetails: '',
 };
 
-function validateForm(values: FormValues): FormErrors {
+function validateForm(values: FormValues, copy: LocaleDictionary['contact']): FormErrors {
   const errors: FormErrors = {};
 
   if (!values.fullName.trim() || values.fullName.trim().length < 2) {
-    errors.fullName = 'Please enter your full name (at least 2 characters).';
+    errors.fullName = copy.errName;
   }
 
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!values.email.trim()) {
-    errors.email = 'Please enter your email address.';
+    errors.email = copy.errEmailRequired;
   } else if (!emailPattern.test(values.email.trim())) {
-    errors.email = 'Please enter a valid email address.';
+    errors.email = copy.errEmailInvalid;
   }
 
   const phoneDigits = values.phone.replace(/\D/g, '');
   if (!values.phone.trim()) {
-    errors.phone = 'Please enter your phone number.';
+    errors.phone = copy.errPhoneRequired;
   } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
-    errors.phone = 'Please enter a valid phone number (7 to 15 digits).';
+    errors.phone = copy.errPhoneInvalid;
   }
 
   if (!values.requiredService.trim()) {
-    errors.requiredService = 'Please select the service you need.';
+    errors.requiredService = copy.errService;
   }
 
   if (!values.projectDetails.trim() || values.projectDetails.trim().length < 15) {
-    errors.projectDetails = 'Please share at least 15 characters about your project goals.';
+    errors.projectDetails = copy.errDetails;
   }
 
   return errors;
@@ -121,7 +126,7 @@ function openExternalInNewTab(url: string) {
   document.body.removeChild(anchor);
 }
 
-export function Contact({ prefill }: ContactProps) {
+export function Contact({ copy, servicesCopy, portfolioCopy, prefill }: ContactProps) {
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -131,7 +136,31 @@ export function Contact({ prefill }: ContactProps) {
     | { status: 'error'; message: string }
   >({ status: 'idle' });
   const [showToast, setShowToast] = useState(false);
-  const [channelNotice, setChannelNotice] = useState<string | null>(null);
+
+  const serviceOptions = useMemo(() => {
+    const localizedById = new Map(servicesCopy.items.map((item) => [item.id, item.title]));
+    return [
+      ...SERVICES.map((svc) => ({
+        value: svc.title,
+        label: localizedById.get(svc.id) || svc.title,
+      })),
+      {
+        value: 'Custom Digital Solution',
+        label: copy.customServiceOption,
+      },
+    ];
+  }, [servicesCopy.items, copy.customServiceOption]);
+
+  const referenceOptions = useMemo(() => {
+    const localizedById = new Map(portfolioCopy.items.map((item) => [item.id, item.title]));
+    return [
+      { value: REFERENCE_PROJECT_OPTIONS[0], label: copy.referenceNone },
+      ...DEMO_PROJECTS.map((proj) => ({
+        value: proj.title,
+        label: localizedById.get(proj.id) || proj.title,
+      })),
+    ];
+  }, [portfolioCopy.items, copy.referenceNone]);
 
   useEffect(() => {
     if (!prefill) return;
@@ -140,7 +169,7 @@ export function Contact({ prefill }: ContactProps) {
       const next = { ...prev };
 
       if (prefill.service) {
-        const matchedService = SERVICE_OPTIONS.find((opt) =>
+        const matchedService = CANONICAL_SERVICE_OPTIONS.find((opt) =>
           opt.toLowerCase().includes(prefill.service!.toLowerCase()),
         );
         if (matchedService) {
@@ -149,8 +178,10 @@ export function Contact({ prefill }: ContactProps) {
       }
 
       if (prefill.referenceProject) {
+        const canonicalFromId = PROJECT_ID_TO_CANONICAL_TITLE.get(prefill.referenceProject);
+        const candidate = canonicalFromId || prefill.referenceProject;
         const matchedRef = REFERENCE_PROJECT_OPTIONS.find(
-          (opt) => opt.toLowerCase() === prefill.referenceProject!.toLowerCase(),
+          (opt) => opt.toLowerCase() === candidate.toLowerCase(),
         );
         if (matchedRef) {
           next.referenceProject = matchedRef;
@@ -189,14 +220,13 @@ export function Contact({ prefill }: ContactProps) {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setChannelNotice(null);
 
-    const validationErrors = validateForm(values);
+    const validationErrors = validateForm(values, copy);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setSubmitState({
         status: 'error',
-        message: 'Please review the highlighted fields before continuing.',
+        message: copy.validationSummary,
       });
       return;
     }
@@ -226,9 +256,7 @@ export function Contact({ prefill }: ContactProps) {
       if (error) {
         setSubmitState({
           status: 'error',
-          message: error.message
-            ? `Unable to save inquiry: ${error.message}`
-            : 'We could not save your inquiry right now. Please try again or reach us on WhatsApp.',
+          message: error.message ? `${copy.errFallback} (${error.message})` : copy.errFallback,
         });
         return;
       }
@@ -239,10 +267,7 @@ export function Contact({ prefill }: ContactProps) {
       setShowToast(true);
       openExternalInNewTab(whatsappTargetUrl);
     } catch (err) {
-      const message =
-        err instanceof Error && err.message
-          ? `Unable to submit inquiry: ${err.message}`
-          : 'A network error occurred while saving your inquiry. Please try again.';
+      const message = err instanceof Error && err.message ? err.message : copy.errNetwork;
       setSubmitState({ status: 'error', message });
     } finally {
       setIsSubmitting(false);
@@ -269,35 +294,32 @@ export function Contact({ prefill }: ContactProps) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-4 z-50 flex items-center gap-3 rounded-xl border border-[#39E600]/40 bg-[#0A1410] px-5 py-3.5 text-sm font-semibold text-white shadow-xl"
+          className="fixed end-4 bottom-4 z-50 flex items-center gap-3 rounded-xl border border-[#39E600]/40 bg-[#0A1410] px-5 py-3.5 text-sm font-semibold text-white shadow-xl"
         >
           <CheckCircle2 className="h-5 w-5 shrink-0 text-[#39E600]" aria-hidden="true" />
-          <span>Inquiry saved! Opening WhatsApp...</span>
+          <span>{copy.toastSaved}</span>
         </div>
       )}
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">CONTACT</p>
+          <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">{copy.kicker}</p>
           <h2
             id="contact-heading"
             className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl [text-wrap:balance]"
           >
-            Have a Project in Mind?
+            {copy.heading}
           </h2>
           <p className="mt-3 text-base leading-relaxed text-[#64748B] sm:text-lg">
-            Let&apos;s discuss your idea and create something meaningful together.
+            {copy.subtitle}
           </p>
         </div>
 
         <div className="mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Direct Channels Dark Panel */}
           <aside className="rounded-2xl bg-[#0A1410] p-7 text-white sm:p-8 lg:col-span-5">
-            <h3 className="text-xl font-bold tracking-tight">Direct Contact Options</h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-              Prefer starting a conversation directly? Reach out through WhatsApp or complete the
-              project inquiry form with your preferred concept and budget.
-            </p>
+            <h3 className="text-xl font-bold tracking-tight">{copy.directTitle}</h3>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-300">{copy.directSubtitle}</p>
 
             <div className="mt-7 space-y-4">
               {/* Live WhatsApp Contact Button */}
@@ -309,9 +331,9 @@ export function Contact({ prefill }: ContactProps) {
               >
                 <span className="flex items-center gap-3">
                   <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>WhatsApp Contact</span>
+                  <span>{copy.whatsappLabel}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </a>
 
               {/* Email Contact Option */}
@@ -321,12 +343,14 @@ export function Contact({ prefill }: ContactProps) {
               >
                 <span className="flex items-center gap-3 truncate">
                   <Mail className="h-5 w-5 shrink-0 text-[#39E600]" aria-hidden="true" />
-                  <span className="flex flex-col text-left">
-                    <span className="font-semibold">Send an Email</span>
-                    <span className="truncate text-xs text-slate-400">{configuredEmail}</span>
+                  <span className="flex flex-col text-start">
+                    <span className="font-semibold">{copy.emailLabel}</span>
+                    <span className="truncate text-xs text-slate-400" dir="ltr">
+                      {configuredEmail}
+                    </span>
                   </span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </a>
 
               {/* Optional Phone Option if configured */}
@@ -337,29 +361,18 @@ export function Contact({ prefill }: ContactProps) {
                 >
                   <span className="flex items-center gap-3">
                     <Phone className="h-5 w-5 shrink-0 text-[#39E600]" aria-hidden="true" />
-                    <span className="tabular-nums">{configuredPhone}</span>
+                    <span className="tabular-nums" dir="ltr">
+                      {configuredPhone}
+                    </span>
                   </span>
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                 </a>
               )}
             </div>
 
-            {channelNotice && (
-              <div
-                role="status"
-                className="mt-5 flex items-start gap-2.5 rounded-xl border border-white/15 bg-white/5 p-4 text-xs leading-relaxed text-slate-200"
-              >
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#39E600]" aria-hidden="true" />
-                <span>{channelNotice}</span>
-              </div>
-            )}
-
             <div className="mt-8 border-t border-white/10 pt-6">
-              <p className="text-xs font-semibold text-[#39E600]">What Happens Next</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                Submit your project brief to save your inquiry and launch an instant WhatsApp chat
-                with your selected service, reference concept, and budget pre-filled.
-              </p>
+              <p className="text-xs font-semibold text-[#39E600]">{copy.whatNextTitle}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{copy.whatNextBody}</p>
             </div>
           </aside>
 
@@ -376,11 +389,8 @@ export function Contact({ prefill }: ContactProps) {
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-sm font-semibold">Inquiry saved! Opening WhatsApp...</p>
-                    <p className="mt-0.5 text-xs text-emerald-800">
-                      Your project brief has been recorded. If WhatsApp did not open automatically,
-                      use the button on the right.
-                    </p>
+                    <p className="text-sm font-semibold">{copy.successTitle}</p>
+                    <p className="mt-0.5 text-xs text-emerald-800">{copy.successBody}</p>
                   </div>
                 </div>
 
@@ -391,7 +401,7 @@ export function Contact({ prefill }: ContactProps) {
                   className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#0A1410] px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-[#39E600] transition-colors hover:bg-[#14261f]"
                 >
                   <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Open WhatsApp</span>
+                  <span>{copy.openWhatsapp}</span>
                 </a>
               </div>
             )}
@@ -414,7 +424,7 @@ export function Contact({ prefill }: ContactProps) {
                     htmlFor="contact-fullName"
                     className="block text-sm font-semibold text-[#111827]"
                   >
-                    Full Name <span className="text-red-600">*</span>
+                    {copy.fullNameLabel} <span className="text-red-600">*</span>
                   </label>
                   <input
                     id="contact-fullName"
@@ -425,7 +435,7 @@ export function Contact({ prefill }: ContactProps) {
                     onChange={(e) => handleFieldChange('fullName', e.target.value)}
                     aria-invalid={Boolean(errors.fullName)}
                     aria-describedby={errors.fullName ? 'error-fullName' : undefined}
-                    placeholder="Your name"
+                    placeholder={copy.fullNamePlaceholder}
                     className={`mt-1.5 block min-h-[44px] w-full rounded-lg border bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-slate-400 focus:bg-white focus:outline-none ${
                       errors.fullName
                         ? 'border-red-500 focus:border-red-600'
@@ -449,7 +459,7 @@ export function Contact({ prefill }: ContactProps) {
                     htmlFor="contact-email"
                     className="block text-sm font-semibold text-[#111827]"
                   >
-                    Email Address <span className="text-red-600">*</span>
+                    {copy.emailFieldLabel} <span className="text-red-600">*</span>
                   </label>
                   <input
                     id="contact-email"
@@ -460,7 +470,7 @@ export function Contact({ prefill }: ContactProps) {
                     onChange={(e) => handleFieldChange('email', e.target.value)}
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? 'error-email' : undefined}
-                    placeholder="you@company.com"
+                    placeholder={copy.emailFieldPlaceholder}
                     className={`mt-1.5 block min-h-[44px] w-full rounded-lg border bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-slate-400 focus:bg-white focus:outline-none ${
                       errors.email
                         ? 'border-red-500 focus:border-red-600'
@@ -484,7 +494,7 @@ export function Contact({ prefill }: ContactProps) {
                     htmlFor="contact-phone"
                     className="block text-sm font-semibold text-[#111827]"
                   >
-                    Phone Number <span className="text-red-600">*</span>
+                    {copy.phoneLabel} <span className="text-red-600">*</span>
                   </label>
                   <input
                     id="contact-phone"
@@ -495,7 +505,7 @@ export function Contact({ prefill }: ContactProps) {
                     onChange={(e) => handleFieldChange('phone', e.target.value)}
                     aria-invalid={Boolean(errors.phone)}
                     aria-describedby={errors.phone ? 'error-phone' : undefined}
-                    placeholder="Include country or area code"
+                    placeholder={copy.phonePlaceholder}
                     className={`mt-1.5 block min-h-[44px] w-full rounded-lg border bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-slate-400 focus:bg-white focus:outline-none ${
                       errors.phone
                         ? 'border-red-500 focus:border-red-600'
@@ -519,7 +529,8 @@ export function Contact({ prefill }: ContactProps) {
                     htmlFor="contact-businessName"
                     className="block text-sm font-semibold text-[#111827]"
                   >
-                    Business Name <span className="font-normal text-[#64748B]">(Optional)</span>
+                    {copy.businessLabel}{' '}
+                    <span className="font-normal text-[#64748B]">{copy.businessOptional}</span>
                   </label>
                   <input
                     id="contact-businessName"
@@ -527,7 +538,7 @@ export function Contact({ prefill }: ContactProps) {
                     type="text"
                     value={values.businessName}
                     onChange={(e) => handleFieldChange('businessName', e.target.value)}
-                    placeholder="Your company or brand"
+                    placeholder={copy.businessPlaceholder}
                     className="mt-1.5 block min-h-[44px] w-full rounded-lg border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-slate-400 focus:border-[#0A1410] focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -540,7 +551,7 @@ export function Contact({ prefill }: ContactProps) {
                     htmlFor="contact-service"
                     className="block text-sm font-semibold text-[#111827]"
                   >
-                    Required Service <span className="text-red-600">*</span>
+                    {copy.serviceLabel} <span className="text-red-600">*</span>
                   </label>
                   <select
                     id="contact-service"
@@ -550,9 +561,9 @@ export function Contact({ prefill }: ContactProps) {
                     aria-invalid={Boolean(errors.requiredService)}
                     className="mt-1.5 block min-h-[44px] w-full rounded-lg border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#0A1410] focus:bg-white focus:outline-none"
                   >
-                    {SERVICE_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
+                    {serviceOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
                       </option>
                     ))}
                   </select>
@@ -563,7 +574,7 @@ export function Contact({ prefill }: ContactProps) {
                     htmlFor="contact-budget"
                     className="block text-sm font-semibold text-[#111827]"
                   >
-                    Estimated Budget
+                    {copy.budgetLabel}
                   </label>
                   <select
                     id="contact-budget"
@@ -587,8 +598,8 @@ export function Contact({ prefill }: ContactProps) {
                   htmlFor="contact-referenceProject"
                   className="block text-sm font-semibold text-[#111827]"
                 >
-                  Reference Project / Concept{' '}
-                  <span className="font-normal text-[#64748B]">(Optional)</span>
+                  {copy.referenceLabel}{' '}
+                  <span className="font-normal text-[#64748B]">{copy.referenceOptional}</span>
                 </label>
                 <select
                   id="contact-referenceProject"
@@ -597,9 +608,9 @@ export function Contact({ prefill }: ContactProps) {
                   onChange={(e) => handleFieldChange('referenceProject', e.target.value)}
                   className="mt-1.5 block min-h-[44px] w-full rounded-lg border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#0A1410] focus:bg-white focus:outline-none"
                 >
-                  {REFERENCE_PROJECT_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
+                  {referenceOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
                     </option>
                   ))}
                 </select>
@@ -611,7 +622,7 @@ export function Contact({ prefill }: ContactProps) {
                   htmlFor="contact-details"
                   className="block text-sm font-semibold text-[#111827]"
                 >
-                  Project Details <span className="text-red-600">*</span>
+                  {copy.detailsLabel} <span className="text-red-600">*</span>
                 </label>
                 <textarea
                   id="contact-details"
@@ -622,7 +633,7 @@ export function Contact({ prefill }: ContactProps) {
                   onChange={(e) => handleFieldChange('projectDetails', e.target.value)}
                   aria-invalid={Boolean(errors.projectDetails)}
                   aria-describedby={errors.projectDetails ? 'error-details' : undefined}
-                  placeholder="Share your goals, key pages or features needed, and your preferred timeline..."
+                  placeholder={copy.detailsPlaceholder}
                   className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-slate-400 focus:bg-white focus:outline-none ${
                     errors.projectDetails
                       ? 'border-red-500 focus:border-red-600'
@@ -649,19 +660,17 @@ export function Contact({ prefill }: ContactProps) {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      <span>Sending Inquiry...</span>
+                      <span>{copy.submitSending}</span>
                     </>
                   ) : (
                     <>
                       <Send className="h-4 w-4" aria-hidden="true" />
-                      <span>Send Inquiry</span>
+                      <span>{copy.submitIdle}</span>
                     </>
                   )}
                 </button>
 
-                <p className="text-xs text-[#64748B]">
-                  Saves inquiry &amp; launches WhatsApp with your brief.
-                </p>
+                <p className="text-xs text-[#64748B]">{copy.helperNote}</p>
               </div>
             </form>
           </div>

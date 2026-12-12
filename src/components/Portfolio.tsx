@@ -3,23 +3,26 @@ import { ArrowRight, ArrowUpRight, Check, LayoutGrid, X } from 'lucide-react';
 import {
   DEMO_PROJECTS,
   PORTFOLIO_CATEGORIES,
-  type DemoProjectItem,
   type PortfolioCategory,
 } from '../data/content';
+import type { LocaleDictionary, LocalizedProjectItem } from '../locales/types';
 import { ResilientImage } from './ResilientImage';
 
 interface PortfolioProps {
-  onSelectConcept: (project: DemoProjectItem) => void;
+  copy: LocaleDictionary['portfolio'];
+  onSelectConcept: (project: LocalizedProjectItem) => void;
 }
 
-export function Portfolio({ onSelectConcept }: PortfolioProps) {
+const IMAGE_URL_MAP = new Map(DEMO_PROJECTS.map((p) => [p.id, p.imageUrl]));
+
+export function Portfolio({ copy, onSelectConcept }: PortfolioProps) {
   const [selectedCategory, setSelectedCategory] = useState<PortfolioCategory>('All');
-  const [activeProject, setActiveProject] = useState<DemoProjectItem | null>(null);
+  const [activeProject, setActiveProject] = useState<LocalizedProjectItem | null>(null);
 
   const visibleProjects =
     selectedCategory === 'All'
-      ? DEMO_PROJECTS
-      : DEMO_PROJECTS.filter((project) => project.category === selectedCategory);
+      ? copy.items
+      : copy.items.filter((project) => project.category === selectedCategory);
 
   useEffect(() => {
     if (!activeProject) return;
@@ -35,27 +38,28 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">OUR WORK</p>
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">{copy.kicker}</p>
             <h2
               id="work-heading"
               className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl [text-wrap:balance]"
             >
-              Ideas Into Digital Experiences.
+              {copy.heading}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#64748B] sm:text-base">
-              Selected demo concepts demonstrating our layout craft across industries. Click any
-              concept to inspect features or use it as a reference for your project.
+              {copy.subtitle}
             </p>
           </div>
 
           {/* Interactive Category Filter Tabs */}
           <div
             role="tablist"
-            aria-label="Filter demo projects by category"
+            aria-label={copy.kicker}
             className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-1.5"
           >
             {PORTFOLIO_CATEGORIES.map((category) => {
               const isSelected = selectedCategory === category;
+              const label =
+                category === 'All' ? copy.allLabel : copy.categories[category] || category;
               return (
                 <button
                   key={category}
@@ -63,13 +67,13 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
                   type="button"
                   aria-selected={isSelected}
                   onClick={() => setSelectedCategory(category)}
-                  className={`min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 ${
+                  className={`min-h-[38px] shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-150 ${
                     isSelected
                       ? 'bg-[#0A1410] text-[#39E600]'
                       : 'text-[#64748B] hover:text-[#111827]'
                   }`}
                 >
-                  {category === 'All' ? 'All Categories' : category}
+                  {label}
                 </button>
               );
             })}
@@ -77,57 +81,60 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
-          {visibleProjects.map((project) => (
-            <article
-              key={project.id}
-              onClick={() => setActiveProject(project)}
-              className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#0A1410]/35"
-            >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F8FAFC]">
-                <ResilientImage
-                  src={project.imageUrl}
-                  alt={project.imageAlt}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  fallbackTitle={project.title}
-                  fallbackIcon={<LayoutGrid className="h-6 w-6" />}
-                />
-              </div>
+          {visibleProjects.map((project) => {
+            const imageUrl = IMAGE_URL_MAP.get(project.id) || '';
+            return (
+              <article
+                key={project.id}
+                onClick={() => setActiveProject(project)}
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#0A1410]/35"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F8FAFC]">
+                  <ResilientImage
+                    src={imageUrl}
+                    alt={project.imageAlt}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    fallbackTitle={project.title}
+                    fallbackIcon={<LayoutGrid className="h-6 w-6" />}
+                  />
+                </div>
 
-              <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#64748B]">
-                    <span className="font-semibold text-[#15803D]">{project.conceptLabel}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{project.category}</span>
+                <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#64748B]">
+                      <span className="font-semibold text-[#15803D]">{project.conceptLabel}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{project.categoryLabel}</span>
+                    </div>
+
+                    <h3 className="mt-2.5 text-xl font-semibold tracking-tight text-[#111827] transition-colors group-hover:text-[#15803D]">
+                      {project.title}
+                    </h3>
+
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#64748B]">
+                      {project.summary}
+                    </p>
                   </div>
 
-                  <h3 className="mt-2.5 text-xl font-semibold tracking-tight text-[#111827] transition-colors group-hover:text-[#15803D]">
-                    {project.title}
-                  </h3>
+                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+                    <span className="text-xs text-[#64748B]">{project.focusArea}</span>
 
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#64748B]">
-                    {project.summary}
-                  </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveProject(project);
+                      }}
+                      className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-[#111827] transition-colors group-hover:text-[#15803D]"
+                    >
+                      <span>{copy.viewConcept}</span>
+                      <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
-
-                <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
-                  <span className="text-xs text-[#64748B]">{project.focusArea}</span>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveProject(project);
-                    }}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 text-sm font-semibold whitespace-nowrap shrink-0 text-[#111827] transition-colors group-hover:text-[#15803D]"
-                  >
-                    <span>View Concept</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </div>
 
@@ -148,7 +155,7 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
             <div className="relative bg-[#0A1410]">
               <div className="relative aspect-[16/10] w-full overflow-hidden">
                 <ResilientImage
-                  src={activeProject.imageUrl}
+                  src={IMAGE_URL_MAP.get(activeProject.id) || ''}
                   alt={activeProject.imageAlt}
                   className="h-full w-full object-cover"
                   darkSurface
@@ -163,12 +170,12 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
               {/* Category Badge & Close Button */}
               <div className="absolute top-4 right-4 left-4 flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A1410]/90 px-3.5 py-1.5 text-xs font-semibold text-[#39E600] ring-1 ring-[#39E600]/40 backdrop-blur-sm">
-                  {activeProject.category}
+                  {activeProject.categoryLabel}
                 </span>
 
                 <button
                   type="button"
-                  aria-label="Close concept preview"
+                  aria-label={copy.backToConcepts}
                   onClick={() => setActiveProject(null)}
                   className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#0A1410]/90 text-white ring-1 ring-white/20 transition-colors hover:bg-[#0A1410] hover:text-[#39E600]"
                 >
@@ -197,7 +204,7 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
 
               {/* Key Features Built */}
               <div className="mt-6 border-t border-slate-100 pt-5">
-                <h4 className="text-sm font-semibold text-[#111827]">Key Features Built</h4>
+                <h4 className="text-sm font-semibold text-[#111827]">{copy.featuresLabel}</h4>
                 <ul className="mt-3 space-y-2.5">
                   {activeProject.highlights.map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-[#64748B]">
@@ -212,7 +219,7 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
 
               {/* Ideal Business Use-Case */}
               <div className="mt-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
-                <p className="text-xs font-semibold text-[#111827]">Ideal Business Use-Case</p>
+                <p className="text-xs font-semibold text-[#111827]">{copy.idealUseCaseLabel}</p>
                 <p className="mt-1 text-sm leading-relaxed text-[#64748B]">
                   {activeProject.idealUseCase}
                 </p>
@@ -225,7 +232,7 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
                   onClick={() => setActiveProject(null)}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#64748B] transition-colors hover:border-slate-300 hover:text-[#111827]"
                 >
-                  Back to Concepts
+                  {copy.backToConcepts}
                 </button>
 
                 <button
@@ -237,8 +244,8 @@ export function Portfolio({ onSelectConcept }: PortfolioProps) {
                   }}
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#39E600] px-5 py-2.5 text-sm font-semibold text-[#0A1410] transition-colors hover:bg-[#4df218]"
                 >
-                  <span>Select &amp; Inquire About This Concept</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <span>{copy.selectAndInquire}</span>
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                 </button>
               </div>
             </div>

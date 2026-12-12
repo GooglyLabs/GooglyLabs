@@ -26,7 +26,13 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
-export function HeroCrystal3D() {
+interface HeroCrystal3DProps {
+  ariaLabel?: string;
+}
+
+export function HeroCrystal3D({
+  ariaLabel = 'Interactive 3D obsidian and neon-green wireframe geometric crystal structure',
+}: HeroCrystal3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
@@ -60,10 +66,7 @@ export function HeroCrystal3D() {
     canvas.style.height = '100%';
     canvas.style.display = 'block';
     canvas.style.touchAction = 'pan-y';
-    canvas.setAttribute(
-      'aria-label',
-      'Interactive 3D obsidian and neon-green wireframe geometric crystal structure',
-    );
+    canvas.setAttribute('aria-label', ariaLabel);
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
@@ -405,7 +408,7 @@ export function HeroCrystal3D() {
     <div
       ref={containerRef}
       className="h-full w-full touch-pan-y select-none"
-      aria-label="Interactive 3D obsidian and neon-green wireframe crystal structure"
+      aria-label={ariaLabel}
     />
   );
 }

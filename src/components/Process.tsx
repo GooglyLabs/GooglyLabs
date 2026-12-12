@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { PROCESS_STEPS } from '../data/content';
+import type { LocaleDictionary } from '../locales/types';
 
-export function Process() {
+interface ProcessProps {
+  copy: LocaleDictionary['process'];
+}
+
+export function Process({ copy }: ProcessProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
@@ -9,30 +13,29 @@ export function Process() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">OUR PROCESS</p>
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">{copy.kicker}</p>
             <h2
               id="process-heading"
               className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl [text-wrap:balance]"
             >
-              From Idea to Launch.
+              {copy.heading}
             </h2>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-[#64748B] sm:text-base">
-            A transparent four-stage workflow designed to move your website from initial brief to
-            dependable launch.
+            {copy.subtitle}
           </p>
         </div>
 
         {/* Interactive 4-Step Timeline */}
         <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {PROCESS_STEPS.map((item, idx) => {
+          {copy.steps.map((item, idx) => {
             const isActive = activeIndex === idx;
             return (
               <button
                 key={item.step}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                className={`group flex flex-col justify-between rounded-2xl border p-6 text-left transition-all duration-200 ${
+                className={`group flex flex-col justify-between rounded-2xl border p-6 text-start transition-all duration-200 ${
                   isActive
                     ? 'border-[#111827] bg-[#111827] text-white'
                     : 'border-slate-200 bg-[#F8FAFC] text-[#111827] hover:border-[#111827]/40'

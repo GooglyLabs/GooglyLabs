@@ -10,13 +10,19 @@ import {
   ShoppingBag,
   X,
 } from 'lucide-react';
-import { SERVICES, type ServiceItem } from '../data/content';
+import { SERVICES } from '../data/content';
+import type { LocaleDictionary, LocalizedServiceItem } from '../locales/types';
 
 interface ServicesProps {
-  onSelectService: (serviceTitle: string) => void;
+  copy: LocaleDictionary['services'];
+  onSelectService: (canonicalServiceTitle: string) => void;
 }
 
-function ServiceIcon({ name }: { name: ServiceItem['iconName'] }) {
+const SERVICE_ICON_MAP = new Map(SERVICES.map((s) => [s.id, s.iconName]));
+const CANONICAL_TITLE_MAP = new Map(SERVICES.map((s) => [s.id, s.title]));
+
+function ServiceIcon({ serviceId }: { serviceId: string }) {
+  const name = SERVICE_ICON_MAP.get(serviceId) || 'Building2';
   const props = { className: 'h-5 w-5', 'aria-hidden': true as const };
   switch (name) {
     case 'Building2':
@@ -34,8 +40,8 @@ function ServiceIcon({ name }: { name: ServiceItem['iconName'] }) {
   }
 }
 
-export function Services({ onSelectService }: ServicesProps) {
-  const [activeService, setActiveService] = useState<ServiceItem | null>(null);
+export function Services({ copy, onSelectService }: ServicesProps) {
+  const [activeService, setActiveService] = useState<LocalizedServiceItem | null>(null);
 
   useEffect(() => {
     if (!activeService) return;
@@ -55,29 +61,28 @@ export function Services({ onSelectService }: ServicesProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">OUR SERVICES</p>
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">{copy.kicker}</p>
             <h2
               id="services-heading"
               className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl [text-wrap:balance]"
             >
-              What We Build
+              {copy.heading}
             </h2>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-[#64748B] sm:text-base">
-            Focused web development and interface design capabilities tailored to how modern
-            businesses present, sell, and scale online.
+            {copy.subtitle}
           </p>
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((service) => (
+          {copy.items.map((service) => (
             <article
               key={service.id}
               className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#111827]/25"
             >
               <div>
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#111827] text-[#39E600] transition-transform duration-200 group-hover:scale-105">
-                  <ServiceIcon name={service.iconName} />
+                  <ServiceIcon serviceId={service.id} />
                 </div>
 
                 <h3 className="mt-6 text-xl font-semibold tracking-tight text-[#111827]">
@@ -95,9 +100,9 @@ export function Services({ onSelectService }: ServicesProps) {
                   onClick={() => setActiveService(service)}
                   className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-[#111827] transition-colors group-hover:text-[#15803D]"
                 >
-                  <span>Learn More</span>
+                  <span>{copy.learnMore}</span>
                   <ArrowRight
-                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
+                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
                     aria-hidden="true"
                   />
                 </button>
@@ -123,10 +128,10 @@ export function Services({ onSelectService }: ServicesProps) {
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#111827] text-[#39E600]">
-                  <ServiceIcon name={activeService.iconName} />
+                  <ServiceIcon serviceId={activeService.id} />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-[#64748B]">Service Scope</p>
+                  <p className="text-xs font-medium text-[#64748B]">{copy.scopeLabel}</p>
                   <h3
                     id="service-modal-title"
                     className="text-xl font-bold tracking-tight text-[#111827]"
@@ -138,7 +143,7 @@ export function Services({ onSelectService }: ServicesProps) {
 
               <button
                 type="button"
-                aria-label="Close service details"
+                aria-label={copy.closeLabel}
                 onClick={() => setActiveService(null)}
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-[#64748B] transition-colors hover:border-[#111827] hover:text-[#111827]"
               >
@@ -151,7 +156,7 @@ export function Services({ onSelectService }: ServicesProps) {
             </p>
 
             <div className="mt-6 border-t border-slate-100 pt-5">
-              <h4 className="text-sm font-semibold text-[#111827]">Key Deliverables</h4>
+              <h4 className="text-sm font-semibold text-[#111827]">{copy.deliverablesLabel}</h4>
               <ul className="mt-3 space-y-2.5">
                 {activeService.deliverables.map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm text-[#64748B]">
@@ -165,7 +170,7 @@ export function Services({ onSelectService }: ServicesProps) {
             </div>
 
             <div className="mt-5 rounded-xl bg-[#F8FAFC] p-4">
-              <p className="text-xs font-semibold text-[#111827]">Ideal Fit</p>
+              <p className="text-xs font-semibold text-[#111827]">{copy.idealFitLabel}</p>
               <p className="mt-1 text-sm text-[#64748B]">{activeService.idealFor}</p>
             </div>
 
@@ -175,19 +180,19 @@ export function Services({ onSelectService }: ServicesProps) {
                 onClick={() => setActiveService(null)}
                 className="min-h-[42px] rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#64748B] transition-colors hover:border-slate-300 hover:text-[#111827]"
               >
-                Close
+                {copy.closeLabel}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const title = activeService.title;
+                  const canonical = CANONICAL_TITLE_MAP.get(activeService.id) || activeService.title;
                   setActiveService(null);
-                  onSelectService(title);
+                  onSelectService(canonical);
                 }}
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#39E600] px-5 py-2 text-sm font-semibold text-[#111827] transition-colors hover:bg-[#4df218]"
               >
-                <span>Inquire About This Service</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <span>{copy.inquireCta}</span>
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
           </div>

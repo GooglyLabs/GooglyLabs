@@ -1,11 +1,12 @@
 import { ArrowRight, Check } from 'lucide-react';
-import { PRICING_PACKAGES, type PricingPackage } from '../data/content';
+import type { LocaleDictionary, LocalizedPricingPackage } from '../locales/types';
 
 interface PricingProps {
-  onChoosePlan: (pkg: PricingPackage) => void;
+  copy: LocaleDictionary['pricing'];
+  onChoosePlan: (pkg: LocalizedPricingPackage) => void;
 }
 
-export function Pricing({ onChoosePlan }: PricingProps) {
+export function Pricing({ copy, onChoosePlan }: PricingProps) {
   return (
     <section
       id="pricing"
@@ -14,22 +15,20 @@ export function Pricing({ onChoosePlan }: PricingProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">
-            PACKAGES &amp; PRICING
-          </p>
+          <p className="text-xs font-semibold tracking-[0.14em] text-[#15803D]">{copy.kicker}</p>
           <h2
             id="pricing-heading"
             className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl [text-wrap:balance]"
           >
-            Transparent Starting Packages
+            {copy.heading}
           </h2>
           <p className="mt-3 text-base leading-relaxed text-[#64748B] sm:text-lg">
-            Affordable, clear starting rates tailored for growing businesses.
+            {copy.subtitle}
           </p>
         </div>
 
         <div className="mt-12 grid grid-cols-1 items-stretch gap-7 lg:grid-cols-3">
-          {PRICING_PACKAGES.map((pkg) => {
+          {copy.packages.map((pkg) => {
             const isHighlighted = Boolean(pkg.highlighted);
 
             return (
@@ -76,7 +75,7 @@ export function Pricing({ onChoosePlan }: PricingProps) {
                         isHighlighted ? 'text-[#39E600]' : 'text-[#64748B]'
                       }`}
                     >
-                      Starting at
+                      {copy.startingAt}
                     </p>
                     <p
                       className={`mt-1 text-3xl font-bold tracking-tight tabular-nums sm:text-4xl ${
@@ -117,8 +116,8 @@ export function Pricing({ onChoosePlan }: PricingProps) {
                         : 'bg-[#0A1410] text-white hover:bg-[#14261f]'
                     }`}
                   >
-                    <span>Choose Plan</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <span>{copy.choosePlan}</span>
+                    <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                   </button>
                 </div>
               </article>
@@ -126,10 +125,7 @@ export function Pricing({ onChoosePlan }: PricingProps) {
           })}
         </div>
 
-        <p className="mt-8 text-center text-xs text-[#64748B] sm:text-sm">
-          Note: Domain &amp; hosting charges are separate. Final pricing may vary based on custom
-          features.
-        </p>
+        <p className="mt-8 text-center text-xs text-[#64748B] sm:text-sm">{copy.footnote}</p>
       </div>
     </section>
   );
